@@ -118,8 +118,7 @@ enum {
     VM_FASTBOOT,             /* Materiel > fast boot (options.ini fastboot) */
     VM_DRIVE_PLAY = 1300,    /* + drive letter - 'A': play the disc in it */
     VM_DRIVE_RIP  = 1330,    /* + drive letter - 'A': rip it to .bin / .cue */
-    VM_DRIVE_BURN = 1500,    /* + drive letter - 'A': burn an image on it */
-    VM_DRIVE_BURN_TEST = 1530 /* + drive letter - 'A': same, test write */
+    VM_DRIVE_BURN = 1500     /* + drive letter - 'A': burn an image on it */
 };
 typedef void (*video_menu_cb)(int id);
 void video_display_set_menu_cb(video_menu_cb cb);

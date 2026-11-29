@@ -36,6 +36,8 @@
 #include "core/rom_import.h"
 #ifdef _WIN32
 #include <windows.h>
+#else
+#include <sys/stat.h>
 #endif
 
 #define ROM_DIR "./ROM"
@@ -265,6 +267,27 @@ static void conv_poll(void)
  * (development tree), else "Games" next to it (portable build) */
 static void games_dir(char *out, int n)
 {
+#ifndef _WIN32
+    char *base = SDL_GetBasePath();             /* ends with '/' */
+    char dir[1100];
+    snprintf(dir, sizeof(dir), "%s", base ? base : "./");
+    SDL_free(base);
+    for (int up = 0; up < 6; up++) {
+        char probe[1200];
+        struct stat st;
+        snprintf(probe, sizeof(probe), "%sCDI-205/Games", dir);
+        if (stat(probe, &st) == 0 && S_ISDIR(st.st_mode)) { snprintf(out, n, "%s", probe); return; }
+        size_t l = strlen(dir);                     /* parent folder */
+        if (l < 2) break;
+        dir[l - 1] = 0;
+        char *sl = strrchr(dir, '/');
+        if (!sl) break;
+        sl[1] = 0;
+    }
+    base = SDL_GetBasePath();
+    snprintf(out, n, "%sGames", base ? base : "./");
+    SDL_free(base);
+#else
     char *base = SDL_GetBasePath();
     char dir[1100];
     snprintf(dir, sizeof(dir), "%s", base ? base : ".\\");
@@ -287,6 +310,7 @@ static void games_dir(char *out, int n)
     base = SDL_GetBasePath();
     snprintf(out, n, "%sGames", base ? base : ".\\");
     SDL_free(base);
+#endif
 }
 
 /* Insert the disc of a PC drive ("cdrom:F") */
@@ -362,42 +386,33 @@ static void burn_poll(void)
 }
 
 /* File > burn an image on the blank disc of a drive */
-static void burn_image(char letter, int simulate)
+static void burn_image(char letter)
 {
     char path[1100], info[1400], text[1800];
-    if (!video_display_choose_image(simulate ? "Image \xC3\xA0 tester (simulation de gravure)"
-                                             : "Image \xC3\xA0 graver sur un CD vierge", path, sizeof(path)))
+    if (!video_display_choose_image("Image \xC3\xA0 graver sur un CD vierge", path, sizeof(path)))
         return;
     if (cdburn_describe(path, info, sizeof(info)) != 0) {
         video_display_message("Gravure du disque", info);
         return;
     }
-    if (simulate)
-        snprintf(text, sizeof(text), "%s\n\nSimuler la gravure sur le CD vierge du lecteur %c: ?\n"
-                 "Le graveur fait tout le travail laser \xC3\xA9teint : le disque reste vierge.", info, letter);
-    else
-        snprintf(text, sizeof(text), "GRAVURE R\xC3\x89" "ELLE (laser allum\xC3\xA9), ce n'est PAS une simulation.\n\n"
-                 "%s\n\nGraver cette image sur le CD vierge du lecteur %c: ?\n"
-                 "Un CD-R grav\xC3\xA9 ne peut plus \xC3\xAAtre r\xC3\xA9\xC3\xA9" "crit. La gravure se fait en 16x, "
-                 "puis les donn\xC3\xA9" "es sont relues et compar\xC3\xA9" "es \xC3\xA0 l'image.\n"
-                 "Ne retirez pas le disque avant la fin.", info, letter);
-    if (!video_display_confirm(simulate ? "Simulation de gravure (laser \xC3\xA9teint)" : "GRAVURE R\xC3\x89" "ELLE du disque", text,
-                               simulate ? "Simuler" : "Graver pour de vrai"))
+    snprintf(text, sizeof(text), "%s\n\nGraver cette image sur le CD vierge du lecteur %c: ?\n"
+             "Un CD-R grav\xC3\xA9 ne peut plus \xC3\xAAtre r\xC3\xA9\xC3\xA9" "crit. La gravure se fait en 16x, "
+             "puis les donn\xC3\xA9" "es sont relues et compar\xC3\xA9" "es \xC3\xA0 l'image.\n"
+             "Ne retirez pas le disque avant la fin.", info, letter);
+    if (!video_display_confirm("Gravure du disque", text, "Graver"))
         return;
-    if (cdburn_start(letter, path, simulate) != 0) {
+    if (cdburn_start(letter, path, 0) != 0) {
         video_display_message("Gravure du disque", "Une gravure est d\xC3\xA9j\xC3\xA0 en cours.");
         return;
     }
-    fprintf(stderr, "[BURN] %s '%s' on drive %c:\n", simulate ? "simulating" : "burning", path, letter);
-    video_display_progress(simulate ? "Simulation de gravure (laser \xC3\xA9teint)" : "GRAVURE R\xC3\x89" "ELLE du disque",
-                           "Pr\xC3\xA9paration du disque...", 0);
+    fprintf(stderr, "[BURN] burning '%s' on drive %c:\n", path, letter);
+    video_display_progress("Gravure du disque", "Pr\xC3\xA9paration du disque...", 0);
 }
 
 /* Menu bar of the video window */
 static void menu_action(int id)
 {
-    if (id >= VM_DRIVE_BURN && id < VM_DRIVE_BURN + 26) { burn_image((char)('A' + id - VM_DRIVE_BURN), 0); return; }
-    if (id >= VM_DRIVE_BURN_TEST && id < VM_DRIVE_BURN_TEST + 26) { burn_image((char)('A' + id - VM_DRIVE_BURN_TEST), 1); return; }
+    if (id >= VM_DRIVE_BURN && id < VM_DRIVE_BURN + 26) { burn_image((char)('A' + id - VM_DRIVE_BURN)); return; }
     if (g_rec && (id == VM_OPEN_DISC || id == VM_EJECT || id == VM_RESET ||
                   (id >= VM_DRIVE_PLAY && id < VM_DRIVE_PLAY + 26))) {   /* replayed at this step */
         /* (a reset requested from the frame block happens at the next step) */
@@ -914,11 +929,23 @@ int main(int argc, char* argv[]) {
                 }
             }
         }
+        {   /* EMU_PCLOG=from,count (steps): every instruction of that window
+             * with its registers (tests; keep the window small) */
+            static long long pl_from = -2, pl_count = 0;
+            if (pl_from == -2) {
+                pl_from = -1;
+                if (getenv("EMU_PCLOG")) sscanf(getenv("EMU_PCLOG"), "%lld,%lld", &pl_from, &pl_count);
+            }
+            if (pl_from >= 0 && i >= pl_from && i < pl_from + pl_count)
+                fprintf(stderr, "[PC] %lld %06X %04X SR=%04X d0=%08X d1=%08X a0=%08X a1=%08X a7=%08X\n",
+                        i, cpu.pc, bus_read16(bus, cpu.pc), cpu.sr, cpu.d[0], cpu.d[1], cpu.a[0], cpu.a[1], cpu.a[7]);
+        }
         if (os9_log)
             os9trace_step(bus, cpu.pc, cpu.a[7], cpu.d, cpu.a, cpu.sr);
 
         /* Execute one CPU instruction */
         int cycles = m68k_step(&cpu);
+        cycles += (int)bus_take_dma_stall();      /* CPU held while the DMA owns the bus */
         /* EMU_CPU_STATS=1: average clock periods per instruction, every
          * 50 million instructions (instructions run, not STOP waits) */
         {

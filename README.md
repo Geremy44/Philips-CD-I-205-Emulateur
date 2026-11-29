@@ -132,13 +132,13 @@ Détails : `docs/fmv/FMV_EMULATION_NOTES.md`.
 | *Astérix : Le Défi de César* | 🟡 Lancement OK, pas testé complètement | Intro, dessins animés, menus, plateaux, voix, musique, bruitages ; une partie de 30 min sans souci, jouée depuis le vrai CD (lecteur du PC) ; partie complète pas encore vérifiée |
 | *Inca* | 🟡 Lancement OK, pas testé complètement | Image, son et curseur ; demandait l'INTERRUPT des DCA et les facteurs DB/DC changés en cours d'image |
 | *CDI Pinball Volume 1* | 🟡 Lancement OK, pas testé complètement | Les deux flippers répondent (boutons 1 / 2) ; un peu de latence des commandes dans l'émulateur |
-| *The 7th Guest* (disque 1) | 🟡 Lancement OK, pas testé complètement | Avec la cartouche FMV : introduction, cinématiques MPEG, casse-tête du gâteau et sauvegarde |
+| *The 7th Guest* (disque 1) | 🟡 Lancement OK, pas testé complètement | Avec la cartouche FMV : introduction, cinématiques MPEG, casse-tête du gâteau, jeu d'échecs, sauvegarde ; curseurs opaques comme sur la vraie console. Reste : un plantage devant une porte |
 | *The 7th Guest* (disque 2, CD audio) | ✅ Fonctionne | Lecteur de CD audio du shell : 7 pistes, lecture, pause, choix de piste, temps écoulé |
 | *CD Shoot* | 🟡 Lancement OK, pas testé complètement | Jouable ; la souris reste capturée dans la fenêtre pendant la visée |
 | *Secret Mission* | 🟡 Lancement OK, pas testé complètement | Jeu et cinématiques avec image et son (le CDIC garde ses filtres pendant une mise à jour `$2E`) |
 | *Kether* | 🟡 Lancement OK, pas testé complètement | Semble bien fonctionner (image, son, sons en mémoire) |
 | *Harvest of the Sun* (visite interactive sur Van Gogh) | 🟡 Lancement OK, pas testé complètement | Images propres, fondus et son OK |
-| *L'Open de Palm Springs* | 🟡 Lancement OK, pas testé complètement | Fonctionne bien |
+| *L'Open de Palm Springs* | 🟡 Lancement OK, pas testé complètement | Stable si on passe la cinématique d'ouverture ; si on la laisse jouer, « The CD-I Player is having trouble reading your disc » (lecture du disque émulée, à corriger) |
 | *Journal interactif 94* (TF1, disque 2) | 🟡 Lancement OK, pas testé complètement | Avec la cartouche FMV : vidéo et son MPEG, menu des rédacteurs avec ses photos ; sans elle, « Votre carte numérique n'est pas installée », comme un vrai 205 |
 
 ### Charger un disque
@@ -185,26 +185,18 @@ Lecture brute par la commande SCSI READ CD (`$BE`, SCSI pass-through),
 `IOCTL_CDROM_RAW_READ` en secours.
 
 **Graver une image sur un CD vierge** (pour remplacer un disque abîmé) :
-pour chaque lecteur, le menu Fichier a un sous-menu **Graver une image
-(lecteur X:)** :
+pour chaque lecteur, le menu Fichier a **Graver une image sur le CD-R
+vierge du lecteur X:…** : choisir l'image (`.cue` + `.bin`, ou
+`.bin`/`.img` brut), confirmer (une gravure est définitive), et le disque est
+gravé en une passe (« disc at once »). Chaque secteur est écrit brut,
+tel qu'il est dans l'image : 2352 octets avec synchronisation, en-tête,
+sous-en-tête, données et codes de correction, donc les secteurs CD-i mode 2
+forme 1 / forme 2 et les pistes audio sont recopiés à l'identique. La
+zone d'introduction du disque le déclare « disque CD-i » quand l'image en
+est un. Gravure en 16x, puis les pistes de données sont relues et
+comparées à l'image, et le disque est éjecté.
 
-- **Simulation (laser éteint, le disque reste vierge)…** — le graveur fait
-  toute la gravure sans allumer le laser. À faire avant une première vraie
-  gravure pour vérifier que le graveur accepte l'image. Avant d'écrire,
-  l'émulateur relit les paramètres du graveur et annule si le mode test n'y
-  est plus. À la fin, il vérifie que le disque est toujours vierge et
-  prévient sinon ;
-- **GRAVER réellement sur un CD-R vierge (définitif)…** — choisir l'image
-  (`.cue` + `.bin`, ou `.bin`/`.img` brut), confirmer, et le disque est
-  gravé en une passe (« disc at once »). Chaque secteur est écrit brut,
-  tel qu'il est dans l'image : 2352 octets avec synchronisation, en-tête,
-  sous-en-tête, données et codes de correction, donc les secteurs CD-i mode 2
-  forme 1 / forme 2 et les pistes audio sont recopiés à l'identique. La
-  zone d'introduction du disque le déclare « disque CD-i » quand l'image en
-  est un. Gravure en 16x, puis les pistes de données sont relues et
-  comparées à l'image, et le disque est éjecté.
-
-Chaque gravure ou simulation est notée dans `gravure.log`, à côté de
+Chaque gravure est notée dans `gravure.log`, à côté de
 l'exécutable (date, mode, image, paramètres envoyés, résultat).
 
 Il faut un CD-R (ou un CD-RW effacé) vierge et assez grand. Les images
@@ -327,6 +319,9 @@ et `enregistrer.bat` (session enregistrée sur une NVRAM vierge, `partie.rec`
 | `EMU_FMV_DUMP=f.mpg` / `EMU_FMA_DUMP=f.mp2` | enregistre le flux MPEG envoyé aux puces / l'audio reçu (tests) |
 | `EMU_FORCE_RESET=n` | redémarrage à chaud au pas n (tests) |
 | `EMU_ROM_DUMP=f.bin` | enregistre la ROM telle que chargée |
+| `EMU_DMA_TIMING=0` | DMA instantané (ancien comportement) au lieu du temps de bus du SCC68070 (11 cycles par mot CDIC, 15 pour la cartouche) |
+| `EMU_PCLOG=début,nombre` | affiche PC, opcode et registres de `nombre` instructions à partir de l'instruction `début` |
+| `EMU_REGION_DUMP=n` | à la trame n, affiche les régions du VSD ligne par ligne (masques, poids des plans) |
 
 ---
 
@@ -515,9 +510,12 @@ Les ROM ne sont pas fournies : voir [ROM : import et fusion](#-rom--import-et-fu
 
 ### Linux
 
-> ⚠️ La compilation Linux n'a pas encore été testée sur une vraie machine.
-> Le code isole les parties propres à Windows (lecteur CD physique, boîte
-> de dialogue d'ouverture), qui sont simplement absentes sous Linux.
+> ✅ Testé sous Ubuntu 24.04 (gcc 13.3, SDL2 2.30, SDL2_ttf 2.22) : la
+> console démarre jusqu'au shell à pleine vitesse, avec image et son, et les
+> 15 disques essayés se lancent comme sous Windows (y compris la cartouche FMV).
+> Les parties propres à Windows (lecteur CD physique, gravure, boîte de
+> dialogue d'ouverture) sont simplement absentes sous Linux : on passe
+> l'image en argument ou par `EMU_DISC`.
 
 1. Installer les dépendances :
    - Debian / Ubuntu : `sudo apt install build-essential pkg-config libsdl2-dev libsdl2-ttf-dev fonts-dejavu-core`
@@ -528,8 +526,10 @@ Les ROM ne sont pas fournies : voir [ROM : import et fusion](#-rom--import-et-fu
    cd src/cdi_emu
    sh build-linux.sh
    ```
-   L'exécutable est `bin/cdi205`.
-3. Lancer : `bin/cdi205 "chemin/vers/jeu.cue"`.
+   L'exécutable est `bin/cdi205`. Le script vérifie d'abord que SDL2 et
+   SDL2_ttf sont installés et s'arrête avec un message clair sinon.
+3. Placer les ROM dans `src/cdi_emu/ROM/` (voir [ROM : import et fusion](#-rom--import-et-fusion)).
+4. Lancer depuis `src/cdi_emu` : `bin/cdi205 "chemin/vers/jeu.cue"`.
 
 ---
 

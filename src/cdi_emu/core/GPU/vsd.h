@@ -50,6 +50,8 @@ extern int      vsd_ext_on;            /* set per pixel: external video replaces
 extern uint32_t vsd_ext_rgb;
 /* region flags 0 / 1 for the pixel being mixed (vsd_region_flags) */
 extern int      vsd_rflag[2];
+/* weights set by the regions at that X (-1: registers DB / DC) */
+extern int      vsd_rweight[2];
 /* region flags at X (0..767, high-resolution pixels) of the current line */
 void     vsd_region_flags(const vsd_t *v, int x, int flag[2]);
 uint32_t vsd_mix(const vsd_t *v, uint8_t a, int a_on, uint8_t b, int b_on);

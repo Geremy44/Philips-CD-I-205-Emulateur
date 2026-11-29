@@ -243,17 +243,9 @@ static void create_menu(void)
             AppendMenuW(file, MF_STRING, VM_DRIVE_PLAY + (drives[i] - 'A'), label);
             swprintf(label, 96, L"Extraire le disque du lecteur %c: en BIN/CUE...", drives[i]);
             AppendMenuW(file, MF_STRING, VM_DRIVE_RIP + (drives[i] - 'A'), label);
-            /* burning in its own submenu, simulation first and far from
-             * the real burn, which cannot be undone */
-            HMENU burn = CreatePopupMenu();
-            AppendMenuW(burn, MF_STRING, VM_DRIVE_BURN_TEST + (drives[i] - 'A'),
-                        L"Simulation (laser éteint, le disque reste vierge)...");
-            AppendMenuW(burn, MF_SEPARATOR, 0, NULL);
-            AppendMenuW(burn, MF_SEPARATOR, 0, NULL);
-            AppendMenuW(burn, MF_STRING, VM_DRIVE_BURN + (drives[i] - 'A'),
-                        L"GRAVER réellement sur un CD-R vierge (définitif)...");
-            swprintf(label, 96, L"Graver une image (lecteur %c:)", drives[i]);
-            AppendMenuW(file, MF_POPUP, (UINT_PTR)burn, label);
+            /* burning (asks for confirmation: it cannot be undone) */
+            swprintf(label, 96, L"Graver une image sur le CD-R vierge du lecteur %c:...", drives[i]);
+            AppendMenuW(file, MF_STRING, VM_DRIVE_BURN + (drives[i] - 'A'), label);
         }
     }
     AppendMenuW(file, MF_SEPARATOR, 0, NULL);
@@ -1340,7 +1332,7 @@ int video_display_update(void *scc66470, void *bus)
                  * registers, coding and transparency (tests) */
                 static int target = -2, nfr = 0;
                 if (target == -2) target = getenv("EMU_REGION_DUMP") ? atoi(getenv("EMU_REGION_DUMP")) : -1;
-                if (y == 0) nfr++;
+                nfr = video_log_frame;              /* same numbering as EMU_VIDEO_DUMP */
                 if (target > 0 && nfr == target && y < 60)
                     fprintf(stderr, "[LINE] y%3d A %05X B %05X\n", y,
                             (unsigned)frame->line_addr[y], (unsigned)frame_b->line_addr[y]);

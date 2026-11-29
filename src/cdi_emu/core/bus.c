@@ -123,6 +123,25 @@ static int is_dma_csr(uint32_t addr)
     return addr == IO_BASE + DMA1 + DMA_CSR || addr == IO_BASE + DMA1 + 0x40 + DMA_CSR;
 }
 
+/* ===== Bus time taken by the DMA =====
+ * Both channels run in burst mode: the CPU waits for the whole block.
+ * A word into or out of the DRAM of the video chips gets one access in
+ * each 16-clock window during displayed lines (SCC66470 datasheet, Fig. 6
+ * "DRAM timing": 8 clocks display, 8 clocks CPU / DMA) and ~4 clocks
+ * outside them: ~11 clocks on average. Channel 2 addresses the cartridge
+ * explicitly, two bus cycles per word (SCC68070 datasheet, DCR 13:12):
+ * ~15 clocks. Without this time The 7th Guest started its chess puzzle
+ * script before the CD had delivered it (CD-i rebooted).
+ * EMU_DMA_TIMING=0: free transfers, as before. */
+static uint32_t dma_stall;
+static int dma_word_cycles(int channel)
+{
+    static int on = -1;
+    if (on < 0) { const char *e = getenv("EMU_DMA_TIMING"); on = e ? atoi(e) : 1; }
+    return on ? (channel == 1 ? 11 : 15) : 0;
+}
+uint32_t bus_take_dma_stall(void) { uint32_t s = dma_stall; dma_stall = 0; return s; }
+
 static void cdic_dma(bus_t *b, uint16_t ctl)
 {
     uint8_t *r = &io_regs[DMA1];
@@ -146,6 +165,7 @@ static void cdic_dma(bus_t *b, uint16_t ctl)
         else         bus_write16(b, mar, cdic_read16(&g_cdic, c));
         mar += 2;
     }
+    dma_stall += mtc * (uint32_t)dma_word_cycles(1);
     r[DMA_MAR] = (uint8_t)(mar >> 24); r[DMA_MAR + 1] = (uint8_t)(mar >> 16);
     r[DMA_MAR + 2] = (uint8_t)(mar >> 8); r[DMA_MAR + 3] = (uint8_t)mar;
     in_dma = 0;
@@ -173,6 +193,7 @@ int bus_dma2_transfer(void (*sink)(uint16_t))
     if (getenv("EMU_DMA_LOG"))
         fprintf(stderr, "[DMA] mem->cartridge %u words from %06X (pc=%06X)\n", mtc, mar & 0xFFFFFF, bus_watch_pc);
     for (uint32_t n = 0; n < mtc; n++, mar += 2) sink(bus_read16(dma2_bus, mar));
+    dma_stall += mtc * (uint32_t)dma_word_cycles(2);
     r[DMA_MAR] = (uint8_t)(mar >> 24); r[DMA_MAR + 1] = (uint8_t)(mar >> 16);
     r[DMA_MAR + 2] = (uint8_t)(mar >> 8); r[DMA_MAR + 3] = (uint8_t)mar;
     r[DMA_MTC] = r[DMA_MTC + 1] = 0;

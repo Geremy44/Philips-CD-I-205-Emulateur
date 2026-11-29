@@ -15,6 +15,9 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#else
+#define _fseeki64 fseeko   /* POSIX 64-bit seek/tell (off_t) */
+#define _ftelli64 ftello
 #endif
 
 /* ================================================================ */

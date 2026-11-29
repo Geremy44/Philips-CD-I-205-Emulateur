@@ -184,6 +184,7 @@ static uint32_t scale_rgb(uint32_t rgb, uint32_t icf)
 int      vsd_ext_on = 0;
 uint32_t vsd_ext_rgb = 0;
 int      vsd_rflag[2] = { 0, 0 };
+int      vsd_rweight[2] = { -1, -1 };   /* weight set by a region at this X, -1 = DB / DC */
 
 /* Region control (D0-D7), as the Journal interactif uses it: bit 23 set =
  * the region changes a flag at X; bit 20 = the new value (8 reset, 9 set),
@@ -192,11 +193,26 @@ int      vsd_rflag[2] = { 0, 0 };
 void vsd_region_flags(const vsd_t *v, int x, int flag[2])
 {
     flag[0] = flag[1] = 0;
-    int best_x[2] = { -1, -1 };
+    int best_x[2] = { -1, -1 }, wbest[2] = { -1, -1 };
+    vsd_rweight[0] = vsd_rweight[1] = -1;
     for (int i = 0; i < 8; i++) {
         uint32_t r = v->region[i];
-        if (!(r & 0x800000u)) continue;
-        int rx = (int)(r & 0x3FF), f = (r >> 16) & 1;
+        int rx = (int)(r & 0x3FF);
+        if (!(r & 0x800000u)) {
+            /* op $4 / $6: the plane A / B weight becomes bits 15-10 from X
+             * on. The 7th Guest draws its cursor that way over the MPEG
+             * picture (plane B weight 0 inside the cursor shape, 63
+             * around, two regions per line; without it plane B was added
+             * to the cursor, which looked see-through); Myst opens its
+             * picture window with pairs $4 / $6 at X and X + 1. */
+            int op = (r >> 20) & 0xF, p = op == 0x4 ? 0 : op == 0x6 ? 1 : -1;
+            if (p >= 0 && rx <= x && rx >= wbest[p]) {
+                wbest[p] = rx;
+                vsd_rweight[p] = (int)((r >> 10) & 0x3F);
+            }
+            continue;
+        }
+        int f = (r >> 16) & 1;
         if (rx <= x && rx >= best_x[f]) { best_x[f] = rx; flag[f] = (r >> 20) & 1; }
     }
 }
@@ -224,8 +240,8 @@ uint32_t vsd_mix_rgb(const vsd_t *v, uint8_t a, int a_on, const uint32_t *dyuv_a
      * is attenuated by ICF/63 -- this is how fades to/from black are done.
      * TCR bit 23 set: overlay (front plane hides the back one); clear:
      * mixing, the two weighted planes are added (cross-fades). */
-    if (vis_a) rgb_a = scale_rgb(rgb_a, v->weight_a & 0x3F);
-    if (vis_b) rgb_b = scale_rgb(rgb_b, v->weight_b & 0x3F);
+    if (vis_a) rgb_a = scale_rgb(rgb_a, vsd_rweight[0] >= 0 ? (uint32_t)vsd_rweight[0] : v->weight_a & 0x3F);
+    if (vis_b) rgb_b = scale_rgb(rgb_b, vsd_rweight[1] >= 0 ? (uint32_t)vsd_rweight[1] : v->weight_b & 0x3F);
     uint32_t rgb;
     if (!(v->tcr & 0x800000u) && (vis_a || vis_b)) {
         uint32_t a = vis_a ? rgb_a : 0, b = vis_b ? rgb_b : 0;

@@ -122,3 +122,9 @@ docs/fmv/Koornwinder_How_were_the_MP3_filter_coefficients_produced.pdf
 # Captures tirees des jeux (comparaisons locales, jamais diffusees)
 docs/hotel_mario/
 docs/fmv/journal_mpeg_test.png
+
+# Sauvegardes et reglages de l utilisateur pour reproduire un bug (prives)
+CDI-205/Bugs/
+
+# Archives a integrer plus tard (copies de travail de l utilisateur)
+CDI-205/A_integrer/

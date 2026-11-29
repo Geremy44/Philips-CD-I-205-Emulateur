@@ -222,7 +222,11 @@ static void hle_write8(void *ctx, uint32_t addr, uint8_t val)
     }
     else if (ch == 2 && (val & 0xF0) == 0xC0) { c->atten[0] = val; c->atten_n = 1; }
     else if (ch == 2 && val == 0x8A)
+    {
+        extern uint32_t bus_watch_pc;    /* who asks (bus.c): kernel, shell or a game */
         c->reset_req = 1;            /* kernel "Fatal System Error; rebooting" */
+        fprintf(stderr, "[SLAVE] reset requested ($8A) by the code at %06X\n", (unsigned)bus_watch_pc);
+    }
     else if (ch == 2 && val == 0x89) {   /* shell OPEN: open the drive door */
         c->tray_open = 1;
         c->tray_event = 1;

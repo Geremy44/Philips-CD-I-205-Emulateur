@@ -65,6 +65,8 @@ static inline uint32_t nv_off(uint32_t a)  { return a - 0x3F8000; }
 static inline uint32_t ram2_off(uint32_t a){ return a - 0x500000; }
 
 scc66470_t *bus_get_video(bus_t *b);
+/* CPU clock periods taken by the DMA since the last call (bus held) */
+uint32_t bus_take_dma_stall(void);
 
 /* ---- NVRAM / RTC persistence ----
  * nvram.bin (16 KB raw image) + nvram.rtc (clock offset), in the current
