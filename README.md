@@ -132,7 +132,7 @@ Détails : `docs/fmv/FMV_EMULATION_NOTES.md`.
 | *Astérix : Le Défi de César* | 🟡 Lancement OK, pas testé complètement | Intro, dessins animés, menus, plateaux, voix, musique, bruitages ; une partie de 30 min sans souci, jouée depuis le vrai CD (lecteur du PC) ; partie complète pas encore vérifiée |
 | *Inca* | 🟡 Lancement OK, pas testé complètement | Image, son et curseur ; demandait l'INTERRUPT des DCA et les facteurs DB/DC changés en cours d'image |
 | *CDI Pinball Volume 1* | 🟡 Lancement OK, pas testé complètement | Les deux flippers répondent (boutons 1 / 2) ; un peu de latence des commandes dans l'émulateur |
-| *The 7th Guest* (disque 1) | 🟡 Lancement OK, pas testé complètement | Avec la cartouche FMV : introduction, cinématiques MPEG, casse-tête du gâteau, jeu d'échecs, sauvegarde ; curseurs opaques comme sur la vraie console. Reste : un plantage devant une porte |
+| *The 7th Guest* (disque 1) | 🟡 Lancement OK, pas testé complètement | Avec la cartouche FMV : introduction, cinématiques MPEG, casse-tête du gâteau, jeu d'échecs, sauvegarde ; curseurs opaques comme sur la vraie console. Plus de curseur perdu devant une porte ni de lignes noires sous le curseur |
 | *The 7th Guest* (disque 2, CD audio) | ✅ Fonctionne | Lecteur de CD audio du shell : 7 pistes, lecture, pause, choix de piste, temps écoulé |
 | *CD Shoot* | 🟡 Lancement OK, pas testé complètement | Jouable ; la souris reste capturée dans la fenêtre pendant la visée |
 | *Secret Mission* | 🟡 Lancement OK, pas testé complètement | Jeu et cinématiques avec image et son (le CDIC garde ses filtres pendant une mise à jour `$2E`) |

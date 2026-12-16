@@ -243,7 +243,16 @@ static int decode_picture(void)
      * data comes): a truncated picture would spoil every picture predicted
      * from it until the next I picture */
     int t = mpv_decode(V.dec, V.flushing);
-    if (t == MPV_NO_PICTURE) { V.whole = 0; return 0; }
+    if (t == MPV_NO_PICTURE) {
+        /* After a program end nothing more comes: a picture still counted
+         * in the input never will be. Left at 1, END OF DATA never came and
+         * The 7th Guest waited for it for ever in front of a door (the turn
+         * towards it ends with 8 pictures queued and 2 in the input): no
+         * cursor any more, the CD-i planes never redrawn. */
+        if (V.flushing) V.in_input = 0;
+        V.whole = 0;
+        return 0;
+    }
     if (t == MPV_WAIT) return 0;
     V.whole--;
     if (V.in_input) V.in_input--;
@@ -456,6 +465,12 @@ static void take_window(void)
 /* blanking starts (1) / the picture starts (0) */
 void fmvv_vblank(int blanking)
 {
+    if (blanking && fmv_log >= 3) {              /* EMU_FMV_LOG=3: decoder state, 2 per second */
+        static int n = 0;
+        if (++n % 25 == 0 && (V.queued || V.in_input || V.held))
+            fprintf(stderr, "[FMV] etat: running %d queued %d input %d held %d sync %d due %d drift %d dec %d whole %d flush %d mask %04X pend %04X\n",
+                    V.running, V.queued, V.in_input, V.held, V.in_sync, V.due_n, V.drift, V.decoding, V.whole, V.flushing, V.mask, V.pending);
+    }
     if (blanking) {
         if (V.show_on_blank) {
             V.show_on_blank = 0;

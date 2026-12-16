@@ -198,6 +198,12 @@ void vsd_region_flags(const vsd_t *v, int x, int flag[2])
     for (int i = 0; i < 8; i++) {
         uint32_t r = v->region[i];
         int rx = (int)(r & 0x3FF);
+        /* op 0: end of the region list for this line, the entries after it
+         * are left-overs. The 7th Guest ends its cursor lists with $00FC00
+         * and keeps the older entries behind it: applied, a weight 0 pair of
+         * the cursor's last line stayed on down to the bottom of the
+         * picture (thin black columns under the cursor). */
+        if (((r >> 20) & 0xF) == 0) break;
         if (!(r & 0x800000u)) {
             /* op $4 / $6: the plane A / B weight becomes bits 15-10 from X
              * on. The 7th Guest draws its cursor that way over the MPEG
