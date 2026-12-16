@@ -294,8 +294,22 @@ static void start_command(cdic_t *c)
         adpcm_reset(&c->adpcm);
         c->run_cmd = c->command;
         c->busy = cdic_has_disc(c);
-        c->lba = disc_msf_to_lba(m, s, f);
-        c->countdown = SEEK_CYCLES;
+        {
+            int to = disc_msf_to_lba(m, s, f), dist = to > c->lba ? to - c->lba : c->lba - to;
+            /* A long seek (> 1000 sectors) costs 30 sector times (0.4 s), like
+             * a single-speed drive moving its sledge. L'Open de Palm Springs
+             * starts its intro (LBA 4274, from 11277) then shows a logo for a
+             * fixed time without freeing its video buffers: with an instant
+             * seek the disc caught up with them, cdapdriv found a buffer still
+             * full ($1A9240: error $F4, stop, signal $208) and the game said
+             * "having trouble reading your disc". Enough from 25 sector times.
+             * EMU_SEEK=n: n sector times instead (0 = old instant seek). */
+            static int seek_x = -1;
+            if (seek_x < 0) seek_x = getenv("EMU_SEEK") ? atoi(getenv("EMU_SEEK")) : 30;
+            c->countdown = SEEK_CYCLES + (dist > 1000 ? seek_x * SECTOR_CYCLES : 0);
+            if (seek_x && dist > 1000) cdic_logf(c, "seek %d -> %d\n", c->lba, to);
+            c->lba = to;
+        }
         break;
     case 0x2E:                                  /* update: filters already live */
         /* Accepted at once: DBUF bit 15 drops even if no sector passes the

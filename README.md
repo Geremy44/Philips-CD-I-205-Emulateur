@@ -138,7 +138,7 @@ Détails : `docs/fmv/FMV_EMULATION_NOTES.md`.
 | *Secret Mission* | 🟡 Lancement OK, pas testé complètement | Jeu et cinématiques avec image et son (le CDIC garde ses filtres pendant une mise à jour `$2E`) |
 | *Kether* | 🟡 Lancement OK, pas testé complètement | Semble bien fonctionner (image, son, sons en mémoire) |
 | *Harvest of the Sun* (visite interactive sur Van Gogh) | 🟡 Lancement OK, pas testé complètement | Images propres, fondus et son OK |
-| *L'Open de Palm Springs* | 🟡 Lancement OK, pas testé complètement | Stable si on passe la cinématique d'ouverture ; si on la laisse jouer, « The CD-I Player is having trouble reading your disc » (lecture du disque émulée, à corriger) |
+| *L'Open de Palm Springs* | 🟡 Lancement OK, pas testé complètement | Cinématique d'ouverture puis menu principal : plus de « The CD-I Player is having trouble reading your disc » (temps de positionnement du lecteur émulé) |
 | *Journal interactif 94* (TF1, disque 2) | 🟡 Lancement OK, pas testé complètement | Avec la cartouche FMV : vidéo et son MPEG, menu des rédacteurs avec ses photos ; sans elle, « Votre carte numérique n'est pas installée », comme un vrai 205 |
 
 ### Charger un disque
@@ -319,6 +319,7 @@ et `enregistrer.bat` (session enregistrée sur une NVRAM vierge, `partie.rec`
 | `EMU_FMV_DUMP=f.mpg` / `EMU_FMA_DUMP=f.mp2` | enregistre le flux MPEG envoyé aux puces / l'audio reçu (tests) |
 | `EMU_FORCE_RESET=n` | redémarrage à chaud au pas n (tests) |
 | `EMU_ROM_DUMP=f.bin` | enregistre la ROM telle que chargée |
+| `EMU_SEEK=n` | durée d'un long déplacement de la tête (plus de 1000 secteurs) en temps de secteur : 30 par défaut (0,4 s), `0` = instantané (ancien comportement) |
 | `EMU_DMA_TIMING=0` | DMA instantané (ancien comportement) au lieu du temps de bus du SCC68070 (11 cycles par mot CDIC, 15 pour la cartouche) |
 | `EMU_PCLOG=début,nombre` | affiche PC, opcode et registres de `nombre` instructions à partir de l'instruction `début` |
 | `EMU_REGION_DUMP=n` | à la trame n, affiche les régions du VSD ligne par ligne (masques, poids des plans) |
